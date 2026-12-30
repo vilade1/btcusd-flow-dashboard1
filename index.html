@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>BTCUSD Institutional Flow Dashboard</title>
+<style>
+:root{color-scheme:dark;--bg:#08111e;--panel:#111e30;--line:#263a54;--text:#e8f0fa;--muted:#9aabc0;--green:#28c58b;--red:#f16b75;--amber:#f2b95d;--blue:#77b9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;margin:0}.sub,.muted,.note{color:var(--muted)}.sub{font-size:12px;margin-top:4px}
+main{max-width:1000px;margin:auto;padding:12px;display:grid;gap:12px}
+.panel,.tile{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}
+.topline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:5px 9px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:6px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.price{font-size:28px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.tile small{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}
+.value{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.subvalue{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4}
+.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}.blue{color:var(--blue)}
+h2{font-size:14px;margin:0 0 9px}
+button{border:1px solid #38516e;background:#1b304a;color:var(--text);border-radius:9px;padding:9px 12px;font:inherit}
+button.primary{background:#174a39;border-color:#267c5a}
+.signal{border-radius:12px;padding:15px;background:#17263a;border:1px solid var(--line)}
+.signal strong{font-size:25px;display:block;margin:4px 0}
+.bar{height:8px;border-radius:9px;background:#26374c;overflow:hidden;margin-top:9px}.bar>i{height:100%;display:block;background:var(--blue);width:50%}
+.note{font-size:11px;line-height:1.5}
+.list{display:grid;gap:8px}.row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #24364c;padding:7px 0;font-size:12px}
+.row:last-child{border:0}.right{text-align:right}.hidden{display:none}
+footer{font-size:10px;color:var(--muted);line-height:1.5;padding:4px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.price{font-size:34px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>BTCUSD · Institutional Flow</h1><div class="sub">Delta Exchange India · mobile dashboard · 5m execution / 15m confirmation</div></div>
+ <div class="pill"><span id="connDot" class="dot"></span><span id="connText">Connecting to Delta…</span></div>
+</header>
+<main>
+ <section class="panel">
+  <div class="topline"><div><div class="muted" style="font-size:11px">DELTA BTCUSD LAST PRICE</div><div class="price" id="price">—</div><div class="note" id="spotLine">Spot index: —</div></div><div class="right"><div class="muted" style="font-size:11px">PERP–SPOT PREMIUM</div><div class="value" id="basis">—</div><div class="note" id="basisNote">Waiting for price feed</div></div></div>
+ </section>
+
+ <section class="signal">
+  <div class="topline"><b>5-minute decision support</b><span class="pill" id="signalCoverage">0/5 live checks</span></div>
+  <strong id="signal">WAIT</strong>
+  <div id="signalReason" class="note">Waiting for enough current data. No order is placed by this dashboard.</div>
+  <div class="bar"><i id="scoreBar"></i></div>
+  <div class="note" id="scoreText">Signal confidence is not a probability. ETF flows are contextual, not an intraday trigger.</div>
+ </section>
+
+ <section class="grid">
+  <div class="tile"><small>1 · US SPOT BTC ETF FLOWS</small><div class="value" id="etfFlow">—</div><div class="subvalue" id="etfMeta">Daily settled data · T+1</div></div>
+  <div class="tile"><small>2 · COINBASE SPOT CVD · 5 MIN</small><div class="value" id="spotCvd">—</div><div class="subvalue" id="cvdMeta">Connecting to public spot trades…</div></div>
+  <div class="tile"><small>3 · DELTA BTCUSD OPEN INTEREST</small><div class="value" id="oi">—</div><div class="subvalue" id="oiMeta">Waiting for ticker snapshot</div></div>
+  <div class="tile"><small>4 · DELTA FUNDING RATE</small><div class="value" id="funding">—</div><div class="subvalue" id="fundingMeta">Perpetual funding · live feed</div></div>
+  <div class="tile"><small>5 · LIQUIDATION PRESSURE</small><div class="value" id="liq">—</div><div class="subvalue" id="liqMeta">CoinGlass API key required · interval depends on plan</div></div>
+  <div class="tile"><small>6 · PERP–SPOT PREMIUM</small><div class="value" id="basisTile">—</div><div class="subvalue" id="basisTileMeta">Delta BTCUSD last price vs Delta spot index</div></div>
+ </section>
+
+ <section class="panel">
+  <div class="topline"><h2>Live order-book imbalance</h2><span class="pill" id="bookStamp">No snapshot yet</span></div>
+  <div class="grid">
+   <div><div class="muted" style="font-size:11px">TOP 15 BID SIZE</div><div class="value green" id="bidDepth">—</div></div>
+   <div><div class="muted" style="font-size:11px">TOP 15 ASK SIZE</div><div class="value red" id="askDepth">—</div></div>
+  </div>
+  <div class="bar"><i id="imbalanceBar"></i></div>
+  <div class="note" id="imbalanceText">Displayed liquidity can be cancelled or moved; it is not guaranteed support/resistance.</div>
+ </section>
+
+ <section class="panel">
+  <div class="topline"><h2>Latest readings</h2><button id="refresh">Refresh daily / slow data</button></div>
+  <div class="list" id="log"><div class="note">Starting feeds…</div></div>
+ </section>
+
+ <section class="panel">
+  <h2>How the signal is calculated</h2>
+  <div class="note">
+   • Spot CVD: Coinbase BTC-USD aggressor buy volume minus sell volume over a rolling 5-minute window; Coinbase only, not the entire spot market.<br>
+   • Open interest: Delta BTCUSD contract open interest; change is measured against the first observed snapshot in this browser session.<br>
+   • Funding: Delta BTCUSD perpetual funding rate. Extreme positive funding is treated as a crowded-long risk, not a standalone sell.<br>
+   • Liquidations: optional CoinGlass Binance BTCUSDT history. Hobbyist data may be 4-hour granularity; it is not a live liquidation heatmap.<br>
+   • Basis: Delta BTCUSD last price versus Delta's underlying spot index. This is not CME futures basis.<br>
+   • ETF flows: US spot ETF daily net flows, delayed/settled T+1; use as institutional context only.
+  </div>
+ </section>
+ <footer>Read-only public market data. No Delta login, wallet access, API trading key, or order placement. For education and monitoring only; verify all readings on the exchange before trading. This is not investment advice.</footer>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2}), usd=n=>{let a=Math.abs(n);return (n<0?'-':'')+'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(0))};
+let delta=null, spot=null, funding=null, oiStart=null, oiNow=null, lastDeltaPrice=null, lastSpotPrice=null, cvdTrades=[], liquidation=null, etf=null, bids=[], asks=[], lastTickerAt=0;
+const log=(s)=>{const d=document.createElement('div');d.className='row';d.textContent=s;$('log').prepend(d);while($('log').children.length>8)$('log').lastChild.remove()};
+function conn(ok,msg){$('connDot').className='dot '+(ok?'ok':'bad');$('connText').textContent=msg}
+function paintCvd(){const cutoff=Date.now()-300000;cvdTrades=cvdTrades.filter(x=>x.t>=cutoff);const v=cvdTrades.reduce((a,x)=>a+(x.buy?x.size:-x.size),0);$('spotCvd').textContent=(v>=0?'+':'')+fmt(v)+' BTC';$('spotCvd').className='value '+(v>=0?'green':'red');$('cvdMeta').textContent='Coinbase BTC-USD · '+cvdTrades.length+' trades in rolling 5m';return v}
+function renderBasis(){if(!(lastDeltaPrice>0&&lastSpotPrice>0))return;const b=(lastDeltaPrice/lastSpotPrice-1)*100;$('basis').textContent=(b>=0?'+':'')+b.toFixed(3)+'%';$('basisTile').textContent=(b>=0?'+':'')+b.toFixed(3)+'%';$('basis').className='value '+(b>=0?'green':'red');$('basisTile').className='value '+(b>=0?'green':'red');$('basisNote').textContent='Delta perp vs spot index';$('basisTileMeta').textContent='Live Delta premium proxy · not CME basis'}
+function renderBook(){if(!bids.length||!asks.length)return;const b=bids.slice(0,15).reduce((a,x)=>a+x[1],0),a=asks.slice(0,15).reduce((s,x)=>s+x[1],0),ratio=b/(b+a||1);$('bidDepth').textContent=fmt(b)+' contracts';$('askDepth').textContent=fmt(a)+' contracts';$('imbalanceBar').style.width=(ratio*100)+'%';$('imbalanceText').textContent='Bid share '+(ratio*100).toFixed(1)+'% · '+(ratio>.58?'bid-heavy':ratio<.42?'ask-heavy':'balanced')+' displayed depth';$('bookStamp').textContent='Updated '+new Date().toLocaleTimeString()}
+function score(){
+ const checks=[];let score=0;
+ const cvd=cvdTrades.length?cvdTrades.reduce((a,x)=>a+(x.buy?x.size:-x.size),0):null;
+ if(cvd!==null&&cvdTrades.length>2){checks.push('Spot CVD');score+=cvd>0?1:cvd<0?-1:0}
+ if(oiStart!==null&&oiNow!==null&&oiStart>0){checks.push('OI');const ch=(oiNow-oiStart)/oiStart*100;if(Math.abs(ch)>.01)score+=ch>0?(lastDeltaPrice>=lastDeltaPriceAtStart?1:-1):0}
+ if(funding!==null){checks.push('Funding');score+=funding>0.03?-1:funding<-.02?1:0}
+ if(liquidation!==null){checks.push('Liquidations');score+=liquidation.short>liquidation.long?1:liquidation.long>liquidation.short?-1:0}
+ if(lastDeltaPrice>0&&lastSpotPrice>0){checks.push('Basis');const b=(lastDeltaPrice/lastSpotPrice-1)*100;score+=b>.15?1:b<-.15?-1:0}
+ $('signalCoverage').textContent=checks.length+'/5 live checks';
+ const label=checks.length<4?'WAIT':score>=2?'BUY BIAS':score<=-2?'SELL BIAS':'WAIT';
+ $('signal').textContent=label;$('signal').className=label==='BUY BIAS'?'green':label==='SELL BIAS'?'red':'amber';
+ $('signalReason').textContent=checks.length<4?'Need at least 4 of 5 live checks. Missing data is never treated as neutral.':`Directional score ${score>0?'+':''}${score} from ${checks.join(', ')}. Confirm the 5m structure and 15m trend before any trade.`;
+ $('scoreBar').style.width=Math.min(100,Math.max(0,50+score*12.5))+'%';
+ $('scoreText').textContent='Checks available: '+(checks.join(', ')||'none')+'. ETF flows are excluded from this intraday score because they are daily T+1 data.';
+}
+let lastDeltaPriceAtStart=null;
+function handleDelta(m){
+ if(m.type==='subscriptions'){conn(true,'Delta feed connected');return}
+ if(m.type==='ob_l2'){bids=(m.b||[]).map(x=>[+x[0],+x[1]]);asks=(m.a||[]).map(x=>[+x[0],+x[1]]);renderBook();return}
+ if(m.type==='funding_rate'&&m.sy==='BTCUSD'){funding=Number(m.fr);$('funding').textContent=(funding>=0?'+':'')+funding.toFixed(5)+'%';$('funding').className='value '+(funding>0?'amber':funding<0?'green':'');$('fundingMeta').textContent='Funding interval '+(m.fi/3600)+'h · live Delta feed';score();return}
+ if(m.type==='ticker'&&m.sy==='BTCUSD'){
+  // Delta's compact ticker wraps product fields in d[]; sp is the underlying spot index.
+  const item=(m.d||[]).find(x=>x.s==='BTCUSD')||(m.d||[])[0]||{};
+  const p=Number(item.ohlc?.[3]||item.m||0), sp=Number(m.sp||0);
+  if(p>0){lastDeltaPrice=p;$('price').textContent='$'+fmt(p);if(lastDeltaPriceAtStart===null)lastDeltaPriceAtStart=p}
+  if(sp>0){lastSpotPrice=sp;$('spotLine').textContent='Spot index: $'+fmt(sp)}
+  const oi=Number(item.oi?.[0]||0);if(oi>0){if(oiStart===null)oiStart=oi;oiNow=oi;$('oi').textContent=fmt(oi)+' contracts';const ch=(oi/oiStart-1)*100;$('oiMeta').textContent='Session change '+(ch>=0?'+':'')+ch.toFixed(2)+'% · Delta BTCUSD'}
+  renderBasis();score();return
+ }
+}
+function connectDelta(){try{delta=new WebSocket('wss://public-socket.india.delta.exchange');delta.onopen=()=>{conn(true,'Delta connected');delta.send(JSON.stringify({type:'subscribe',payload:{channels:[{name:'ob_l2',symbols:['BTCUSD']},{name:'ticker',symbols:['BTCUSD']},{name:'funding_rate',symbols:['BTCUSD']}]}}))};delta.onmessage=e=>{try{handleDelta(JSON.parse(e.data))}catch{}};delta.onerror=()=>conn(false,'Delta feed error');delta.onclose=()=>{conn(false,'Delta disconnected · reconnecting');setTimeout(connectDelta,5000)}}catch(e){conn(false,'Delta unavailable')}}
+function connectCoinbase(){let ws;try{ws=new WebSocket('wss://advanced-trade-ws.coinbase.com');ws.onopen=()=>{ws.send(JSON.stringify({type:'subscribe',channel:'market_trades',product_ids:['BTC-USD']}));log('Coinbase spot trade feed connected')};ws.onmessage=e=>{try{const j=JSON.parse(e.data);for(const ev of (j.events||[]))for(const t of (ev.trades||[])){const size=Number(t.size),side=String(t.side||'').toLowerCase();if(size>0&&['BUY','SELL'].includes(side.toUpperCase())){cvdTrades.push({t:Date.now(),size,buy:side==='buy'});paintCvd();score()}}}catch{}};ws.onclose=()=>setTimeout(connectCoinbase,6000);ws.onerror=()=>{}}catch(e){}}
+async function refreshSlow(){
+ try{const r=await fetch('/api/etf-flows');if(!r.ok)throw Error('ETF API '+r.status);const j=await r.json();const rows=j.data||[];const valid=rows.filter(x=>x.total_net_inflow!==null&&x.total_net_inflow!==undefined);if(valid.length){const x=valid[0];etf=Number(x.total_net_inflow);$('etfFlow').textContent=(etf>=0?'+':'')+usd(etf);$('etfFlow').className='value '+(etf>=0?'green':'red');$('etfMeta').textContent=(x.date||'Latest reported day')+' · US ETF net flow · T+1';log('ETF flow refreshed: '+usd(etf))}else $('etfMeta').textContent='No settled daily flow row yet'}catch(e){$('etfMeta').textContent='Not connected: add SOSO_API_KEY in Cloudflare Pages settings'}
+ try{const r=await fetch('/api/liquidations');if(!r.ok)throw Error('Liquidation API '+r.status);const j=await r.json();const rows=j.data||[];if(rows.length){const x=rows[rows.length-1];liquidation={long:Number(x.long_liquidation_usd||0),short:Number(x.short_liquidation_usd||0)};$('liq').textContent='L '+usd(liquidation.long)+' / S '+usd(liquidation.short);$('liqMeta').textContent='Binance BTCUSDT · '+(j.interval||'4h')+' interval · '+new Date(Number(x.time)).toLocaleString();score()}else $('liqMeta').textContent='No liquidation rows returned'}catch(e){$('liqMeta').textContent='Optional: configure CG_API_KEY. Hobbyist tier is 4h+, too slow for 5m entries.'}
+}
+$('refresh').onclick=refreshSlow;connectDelta();connectCoinbase();refreshSlow();setInterval(refreshSlow,300000);setInterval(()=>{paintCvd();score()},2000);
+})();
+</script>
+</body></html>
